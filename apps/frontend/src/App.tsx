@@ -1,68 +1,102 @@
 import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
-import { ProtectedRoute, RoleGuard } from "./routes/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
+import PublicHomePage from "./pages/PublicHomePage";
 import {
+  CustomersPage,
   DeliveriesPage,
   DriversPage,
   UsersPage,
   VehiclesPage,
 } from "./pages/ManagementPages";
+import { ProtectedRoute, RoleGuard } from "./routes/ProtectedRoute";
+
+const navigation = [
+  { label: "Dashboard", href: "/dashboard" },
+  { label: "Users", href: "/users", roles: ["ADMIN"] },
+  { label: "Customers", href: "/customers" },
+  { label: "Drivers", href: "/drivers", roles: ["ADMIN", "DISPATCHER"] },
+  { label: "Vehicles", href: "/vehicles", roles: ["ADMIN", "DISPATCHER"] },
+  { label: "Deliveries", href: "/deliveries", roles: ["ADMIN", "DISPATCHER"] },
+];
+
 function Layout() {
   const { user, signOut } = useAuth();
   return (
     <main className="min-h-screen bg-slate-100">
-      <nav className="flex items-center justify-between bg-slate-950 px-8 py-5 text-white">
-        <Link to="/" className="text-xl font-semibold">
-          Smart Logistics
-        </Link>
-        <div className="flex items-center gap-5 text-sm">
-          <Link to="/users">Users</Link>
-          <Link to="/drivers">Drivers</Link>
-          <Link to="/vehicles">Vehicles</Link>
-          <Link to="/deliveries">Deliveries</Link>
-          <span>
-            {user?.firstName} ({user?.role.name})
-          </span>
-          <button
-            onClick={() => void signOut()}
-            className="rounded border border-white/30 px-3 py-1"
-          >
-            Sign out
-          </button>
+      <header className="bg-slate-950 px-6 py-4 text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6">
+          <Link to="/dashboard" className="text-xl font-bold">
+            RouteSense
+          </Link>
+          <div className="flex items-center gap-4 text-sm">
+            <span className="hidden text-slate-300 sm:inline">
+              {user?.firstName} {user?.lastName} · {user?.role.name}
+            </span>
+            <button
+              onClick={() => void signOut()}
+              className="rounded-lg border border-white/30 px-3 py-2 transition hover:bg-white/10"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
-      </nav>
-      <div className="mx-auto max-w-6xl p-8">
-        <Outlet />
+      </header>
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 p-6 lg:flex-row lg:p-8">
+        <aside className="lg:w-56">
+          <nav className="flex gap-2 overflow-auto lg:flex-col">
+            {navigation.map((item) => {
+              if (item.roles && !item.roles.includes(user?.role.name ?? "")) {
+                return null;
+              }
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  className="whitespace-nowrap rounded-lg px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-white hover:text-blue-600"
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+        <section className="min-w-0 flex-1">
+          <Outlet />
+        </section>
       </div>
     </main>
   );
 }
-function Home() {
+
+function DashboardPage() {
   const { user } = useAuth();
   return (
-    <section className="rounded-2xl bg-white p-10 shadow-sm">
+    <section className="rounded-2xl bg-white p-8 shadow-sm">
       <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-        Operations workspace
+        Operations dashboard
       </p>
       <h1 className="mt-3 text-4xl font-bold">Welcome, {user?.firstName}</h1>
-      <p className="mt-3 text-slate-500">
-        Manage delivery orders and their lifecycle from one workspace.
+      <p className="mt-3 max-w-2xl text-slate-500">
+        Manage delivery orders and your logistics operation from RouteSense.
       </p>
     </section>
   );
 }
+
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<PublicHomePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route element={<RoleGuard roles={["ADMIN"]} />}>
             <Route path="/users" element={<UsersPage />} />
           </Route>
           <Route element={<RoleGuard roles={["ADMIN", "DISPATCHER"]} />}>
+            <Route path="/customers" element={<CustomersPage />} />
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/vehicles" element={<VehiclesPage />} />
             <Route path="/deliveries" element={<DeliveriesPage />} />
