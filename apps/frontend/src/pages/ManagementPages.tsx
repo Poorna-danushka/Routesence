@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   changeDeliveryStatus,
+  customers,
   createUser,
   createDelivery,
   deliveries,
@@ -165,6 +166,26 @@ export function DriversPage() {
       <pre className="mt-6 overflow-auto text-sm">
         {JSON.stringify(query.data ?? [], null, 2)}
       </pre>
+    </Shell>
+  );
+}
+export function CustomersPage() {
+  const query = useQuery({ queryKey: ["customers"], queryFn: customers });
+  return (
+    <Shell title="Customers">
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        {(
+          query.data as
+            Array<{ id: string; companyName?: string | null }> | undefined
+        )?.map((customer) => (
+          <article key={customer.id} className="rounded-xl border p-4">
+            <p className="font-semibold">
+              {customer.companyName || "Individual customer"}
+            </p>
+            <p className="mt-1 text-sm text-slate-500">{customer.id}</p>
+          </article>
+        ))}
+      </div>
     </Shell>
   );
 }
