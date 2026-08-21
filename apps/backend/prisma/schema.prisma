@@ -35,6 +35,22 @@ enum DeliveryStatus {
   CANCELLED
 }
 
+enum RouteStatus {
+  DRAFT
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum RouteStopStatus {
+  PENDING
+  ARRIVED
+  DELIVERED
+  FAILED
+  SKIPPED
+}
+
 model User {
   id           String         @id @default(cuid())
   email        String         @unique
@@ -52,6 +68,7 @@ model User {
   refreshTokens RefreshToken[]
   auditLogs    AuditLog[]
   deliveryStatusChanges DeliveryStatusHistory[]
+  routeStatusChanges RouteStatusHistory[]
 
   @@index([isActive])
   @@index([roleId])
@@ -134,6 +151,7 @@ model Driver {
   user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   vehicles         Vehicle[]
   deliveries       Delivery[]
+  routes           Route[]
 
   @@index([availabilityStatus])
 }
@@ -149,6 +167,7 @@ model Vehicle {
   updatedAt          DateTime @updatedAt
   driver             Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
   deliveries         Delivery[]
+  routes             Route[]
 
   @@index([status])
   @@index([driverId])
@@ -186,18 +205,83 @@ model Delivery {
   scheduledAt       DateTime?
   notes             String?
   status            DeliveryStatus  @default(PENDING)
+  routeId           String?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
   customer          Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
   driver            Driver?         @relation(fields: [driverId], references: [id], onDelete: SetNull)
   vehicle           Vehicle?        @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   statusHistory     DeliveryStatusHistory[]
+  route             Route?           @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  routeStop         RouteStop?
 
   @@index([status])
   @@index([customerId])
   @@index([driverId])
   @@index([vehicleId])
   @@index([scheduledAt])
+  @@index([routeId])
+}
+
+model Route {
+  id              String      @id @default(cuid())
+  routeNumber     String      @unique
+  name            String
+  status          RouteStatus @default(DRAFT)
+  origin          String
+  destination     String
+  routeDate       DateTime
+  startTime       DateTime?
+  endTime         DateTime?
+  driverId        String?
+  vehicleId       String?
+  version         Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  driver          Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle         Vehicle?    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  deliveries      Delivery[]
+  stops           RouteStop[]
+  statusHistory   RouteStatusHistory[]
+
+  @@index([status])
+  @@index([routeDate])
+  @@index([driverId, routeDate])
+  @@index([vehicleId, routeDate])
+}
+
+model RouteStop {
+  id          String         @id @default(cuid())
+  routeId     String
+  deliveryId  String         @unique
+  stopOrder   Int
+  status      RouteStopStatus @default(PENDING)
+  eta         DateTime?
+  arrivedAt   DateTime?
+  completedAt DateTime?
+  notes       String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  route       Route          @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  delivery    Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+
+  @@unique([routeId, stopOrder])
+  @@index([routeId, stopOrder])
+}
+
+model RouteStatusHistory {
+  id          String      @id @default(cuid())
+  routeId     String
+  fromStatus  RouteStatus?
+  toStatus    RouteStatus
+  note        String?
+  changedById String?
+  createdAt   DateTime    @default(now())
+  route       Route       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([routeId, createdAt])
+  @@index([changedById])
 }
 
 model DeliveryStatusHistory {

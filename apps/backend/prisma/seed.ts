@@ -24,6 +24,8 @@ const resources = [
   "roles",
   "permissions",
   "audit-logs",
+  "routes",
+  "route",
 ];
 const actions = ["read", "create", "update", "delete"];
 
@@ -45,6 +47,18 @@ async function main() {
       );
     }
   }
+  permissions.push(
+    await prisma.permission.upsert({
+      where: { resource_action: { resource: "routes", action: "assign" } },
+      update: {},
+      create: {
+        name: "routes:assign",
+        resource: "routes",
+        action: "assign",
+        description: "Can assign routes to drivers and vehicles",
+      },
+    }),
+  );
   const adminRole = await prisma.role.upsert({
     where: { name: "ADMIN" },
     update: {},
@@ -66,12 +80,13 @@ async function main() {
         "drivers",
         "vehicles",
         "deliveries",
+        "routes",
         "audit-logs",
       ],
     },
     {
       name: "DRIVER",
-      resources: ["driver", "vehicle", "deliveries"],
+      resources: ["driver", "vehicle", "deliveries", "routes"],
     },
     { name: "CUSTOMER", resources: ["customer", "deliveries"] },
   ];
