@@ -58,9 +58,11 @@ docs/           Project documentation
 ```
 
 Phase 3 implements backend identity and access control. Phase 4 adds core
-delivery management and lifecycle history; routes, tracking, maps, and
-external integrations remain intentionally out of scope. See
+delivery management and lifecycle history. Phase 5 adds route management,
+delivery sequencing, assignment eligibility, and live dashboard aggregates.
+See
 [`docs/backend-identity.md`](docs/backend-identity.md) for authentication,
 RBAC, CRUD, migration, and seed details, and
 [`docs/delivery-management.md`](docs/delivery-management.md) for the delivery
-API and lifecycle rules.
+API and lifecycle rules, and [`docs/route-management.md`](docs/route-management.md)
+for route APIs and sequencing rules.
