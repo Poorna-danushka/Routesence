@@ -25,6 +25,16 @@ enum VehicleStatus {
   INACTIVE
 }
 
+enum DeliveryStatus {
+  PENDING
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
 model User {
   id           String         @id @default(cuid())
   email        String         @unique
@@ -41,6 +51,7 @@ model User {
   driver       Driver?
   refreshTokens RefreshToken[]
   auditLogs    AuditLog[]
+  deliveryStatusChanges DeliveryStatusHistory[]
 
   @@index([isActive])
   @@index([roleId])
@@ -109,6 +120,7 @@ model Customer {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  deliveries  Delivery[]
 }
 
 model Driver {
@@ -121,6 +133,7 @@ model Driver {
   updatedAt        DateTime @updatedAt
   user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   vehicles         Vehicle[]
+  deliveries       Delivery[]
 
   @@index([availabilityStatus])
 }
@@ -135,6 +148,7 @@ model Vehicle {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
   driver             Driver?  @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  deliveries         Delivery[]
 
   @@index([status])
   @@index([driverId])
@@ -155,4 +169,48 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+model Delivery {
+  id                String         @id @default(cuid())
+  referenceNumber   String         @unique
+  customerId        String
+  driverId          String?
+  vehicleId         String?
+  pickupAddress     String
+  deliveryAddress   String
+  recipientName     String
+  recipientPhone    String?
+  packageDescription String?
+  packageWeight     Float?
+  scheduledAt       DateTime?
+  notes             String?
+  status            DeliveryStatus  @default(PENDING)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  customer          Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  driver            Driver?         @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  vehicle           Vehicle?        @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  statusHistory     DeliveryStatusHistory[]
+
+  @@index([status])
+  @@index([customerId])
+  @@index([driverId])
+  @@index([vehicleId])
+  @@index([scheduledAt])
+}
+
+model DeliveryStatusHistory {
+  id          String         @id @default(cuid())
+  deliveryId  String
+  fromStatus  DeliveryStatus?
+  toStatus    DeliveryStatus
+  note        String?
+  changedById  String?
+  createdAt   DateTime       @default(now())
+  delivery    Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  changedBy   User?          @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([deliveryId, createdAt])
+  @@index([changedById])
 }

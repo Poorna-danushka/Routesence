@@ -19,6 +19,8 @@ const resources = [
   "driver",
   "vehicles",
   "vehicle",
+  "deliveries",
+  "delivery",
   "roles",
   "permissions",
   "audit-logs",
@@ -58,10 +60,20 @@ async function main() {
   const roleDefinitions = [
     {
       name: "DISPATCHER",
-      resources: ["users", "customers", "drivers", "vehicles", "audit-logs"],
+      resources: [
+        "users",
+        "customers",
+        "drivers",
+        "vehicles",
+        "deliveries",
+        "audit-logs",
+      ],
     },
-    { name: "DRIVER", resources: ["driver", "vehicle"] },
-    { name: "CUSTOMER", resources: ["customer"] },
+    {
+      name: "DRIVER",
+      resources: ["driver", "vehicle", "deliveries"],
+    },
+    { name: "CUSTOMER", resources: ["customer", "deliveries"] },
   ];
   for (const definition of roleDefinitions) {
     const role = await prisma.role.upsert({
