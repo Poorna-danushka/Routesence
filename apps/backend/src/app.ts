@@ -12,6 +12,7 @@ import { authRouter } from "./modules/auth/routes.js";
 import { identityRouter } from "./modules/identity/routes.js";
 import { deliveryRouter } from "./modules/delivery/routes.js";
 import { routeRouter } from "./modules/route/routes.js";
+import { trackingRouter } from "./modules/tracking/routes.js";
 
 export const app = express();
 app.use(pinoHttp({ logger }));
@@ -65,4 +66,5 @@ app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", identityRouter);
 app.use("/api/v1", deliveryRouter);
 app.use("/api/v1", routeRouter);
+app.use("/api/v1", trackingRouter);
 app.use(errorHandler);

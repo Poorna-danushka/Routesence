@@ -1,4 +1,5 @@
 import {
+  DeliveryStatus,
   DriverAvailabilityStatus,
   Prisma,
   RouteStatus,
@@ -629,12 +630,26 @@ export async function listRouteHistory(id: string) {
 }
 
 export async function dashboardSummary() {
+  const now = new Date();
+  const todayStart = new Date(now);
+  todayStart.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(todayStart);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const staleSince = new Date(now.getTime() - 15 * 60 * 1000);
   const [
     routesByStatus,
     deliveriesByStatus,
     activeDrivers,
     availableVehicles,
     todayRoutes,
+    activeRoutes,
+    inProgressRoutes,
+    todayInProgressDeliveries,
+    todayCompletedDeliveries,
+    todayFailedDeliveries,
+    latestEvent,
+    latestLocation,
+    inProgressRouteLocations,
   ] = await Promise.all([
     prisma.route.groupBy({ by: ["status"], _count: { _all: true } }),
     prisma.delivery.groupBy({ by: ["status"], _count: { _all: true } }),
@@ -647,14 +662,55 @@ export async function dashboardSummary() {
     prisma.vehicle.count({ where: { status: VehicleStatus.AVAILABLE } }),
     prisma.route.count({
       where: {
-        routeDate: {
-          gte: new Date(new Date().setHours(0, 0, 0, 0)),
-          lt: new Date(new Date().setHours(24, 0, 0, 0)),
-        },
+        routeDate: { gte: todayStart, lt: tomorrow },
         status: { not: RouteStatus.CANCELLED },
       },
     }),
+    prisma.route.count({
+      where: { status: { in: [RouteStatus.PLANNED, RouteStatus.IN_PROGRESS] } },
+    }),
+    prisma.route.count({ where: { status: RouteStatus.IN_PROGRESS } }),
+    prisma.delivery.count({
+      where: {
+        status: { in: [DeliveryStatus.PICKED_UP, DeliveryStatus.IN_TRANSIT] },
+        updatedAt: { gte: todayStart, lt: tomorrow },
+      },
+    }),
+    prisma.delivery.count({
+      where: {
+        status: DeliveryStatus.DELIVERED,
+        updatedAt: { gte: todayStart, lt: tomorrow },
+      },
+    }),
+    prisma.delivery.count({
+      where: {
+        status: DeliveryStatus.FAILED,
+        updatedAt: { gte: todayStart, lt: tomorrow },
+      },
+    }),
+    prisma.trackingEvent.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
+    prisma.locationPing.findFirst({
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
+    prisma.route.findMany({
+      where: { status: RouteStatus.IN_PROGRESS },
+      select: {
+        id: true,
+        locationPings: {
+          orderBy: { recordedAt: "desc" },
+          take: 1,
+          select: { recordedAt: true },
+        },
+      },
+    }),
   ]);
+  const trackingUpdates = [latestEvent?.createdAt, latestLocation?.createdAt]
+    .filter((value): value is Date => Boolean(value))
+    .sort((a, b) => b.getTime() - a.getTime());
   return {
     routes: Object.fromEntries(
       routesByStatus.map((item) => [item.status, item._count._all]),
@@ -665,5 +721,20 @@ export async function dashboardSummary() {
     activeDrivers,
     availableVehicles,
     todayRoutes,
+    tracking: {
+      activeRoutes,
+      inProgressRoutes,
+      today: {
+        inProgressDeliveries: todayInProgressDeliveries,
+        completedDeliveries: todayCompletedDeliveries,
+        failedDeliveries: todayFailedDeliveries,
+      },
+      lastUpdate: trackingUpdates[0] ?? null,
+      staleRoutes: inProgressRouteLocations.filter(
+        (route) =>
+          !route.locationPings[0] ||
+          route.locationPings[0].recordedAt < staleSince,
+      ).length,
+    },
   };
 }
