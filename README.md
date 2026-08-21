@@ -60,6 +60,10 @@ docs/           Project documentation
 Phase 3 implements backend identity and access control. Phase 4 adds core
 delivery management and lifecycle history. Phase 5 adds route management,
 delivery sequencing, assignment eligibility, and live dashboard aggregates.
+Phase 6 adds append-only live delivery tracking events and location pings,
+protected tracking APIs, and a no-map tracking dashboard. See
+[`docs/live-tracking.md`](docs/live-tracking.md) for the API and lifecycle
+rules.
 See
 [`docs/backend-identity.md`](docs/backend-identity.md) for authentication,
 RBAC, CRUD, migration, and seed details, and
