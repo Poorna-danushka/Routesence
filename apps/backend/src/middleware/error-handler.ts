@@ -27,14 +27,20 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     const status =
-      error.code === "P2025" ? 404 : error.code === "P2002" ? 409 : 400;
+      error.code === "P2025"
+        ? 404
+        : error.code === "P2002" || error.code === "P2034"
+          ? 409
+          : 400;
     res.status(status).json({
       success: false,
       error: {
         code: error.code,
         message:
           status === 409
-            ? "A record with this value already exists"
+            ? error.code === "P2034"
+              ? "The record changed during the operation; reload and try again"
+              : "A record with this value already exists"
             : "Database operation failed",
       },
     });
