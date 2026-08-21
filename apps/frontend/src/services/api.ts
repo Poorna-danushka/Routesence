@@ -1,12 +1,16 @@
 import axios from "axios";
 
+export const ACCESS_TOKEN_KEY = "routesense_access_token";
+export const REFRESH_TOKEN_KEY = "routesense_refresh_token";
+export const AUTH_EXPIRED_EVENT = "routesense:auth-expired";
+
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api/v1",
   timeout: 5000,
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("smart_logistics_access_token");
+  const token = localStorage.getItem(ACCESS_TOKEN_KEY);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -24,21 +28,19 @@ api.interceptors.response.use(undefined, async (error) => {
   original._retry = true;
   refreshPromise ??= api
     .post("/auth/refresh", {
-      refreshToken: localStorage.getItem("smart_logistics_refresh_token"),
+      refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
     })
     .then(({ data: response }) => {
       const data = unwrap(response);
-      localStorage.setItem("smart_logistics_access_token", data.accessToken);
+      localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
       if (data.refreshToken)
-        localStorage.setItem(
-          "smart_logistics_refresh_token",
-          data.refreshToken,
-        );
+        localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken);
       return data.accessToken as string;
     })
     .catch(() => {
-      localStorage.removeItem("smart_logistics_access_token");
-      localStorage.removeItem("smart_logistics_refresh_token");
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
       return null;
     })
     .finally(() => {
@@ -124,7 +126,7 @@ export const login = (email: string, password: string) =>
     .then((r) => unwrap(r.data));
 export const logout = () =>
   api.post("/auth/logout", {
-    refreshToken: localStorage.getItem("smart_logistics_refresh_token"),
+    refreshToken: localStorage.getItem(REFRESH_TOKEN_KEY),
   });
 export const currentUser = () =>
   api.get<User>("/auth/me").then((r) => unwrap(r.data));
@@ -136,6 +138,8 @@ export const updateUser = (id: string, data: Record<string, unknown>) =>
   api.patch<User>(`/users/${id}`, data).then((r) => unwrap(r.data));
 export const deactivateUser = (id: string) =>
   api.post<User>(`/users/${id}/deactivate`).then((r) => unwrap(r.data));
+export const customers = () =>
+  api.get("/customers").then((r) => unwrap(r.data));
 export const drivers = () => api.get("/drivers").then((r) => unwrap(r.data));
 export const vehicles = () => api.get("/vehicles").then((r) => unwrap(r.data));
 export const deliveries = (params?: Record<string, string | number>) =>

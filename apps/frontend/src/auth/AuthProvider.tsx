@@ -1,12 +1,21 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { currentUser, login, logout, type User } from "../services/api";
+import {
+  ACCESS_TOKEN_KEY,
+  AUTH_EXPIRED_EVENT,
+  currentUser,
+  login,
+  logout,
+  REFRESH_TOKEN_KEY,
+  type User,
+} from "../services/api";
 
 type AuthContextValue = {
   user: User | null;
@@ -21,9 +30,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const query = useQuery({
     queryKey: ["current-user"],
     queryFn: currentUser,
-    enabled: Boolean(localStorage.getItem("smart_logistics_access_token")),
+    enabled: Boolean(localStorage.getItem(ACCESS_TOKEN_KEY)),
     retry: false,
   });
+  useEffect(() => {
+    const handleAuthExpired = () => {
+      client.setQueryData(["current-user"], null);
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+    return () =>
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+  }, [client]);
   const value = useMemo<AuthContextValue>(
     () => ({
       user: query.data ?? null,
@@ -32,23 +49,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSigningIn(true);
         try {
           const response = await login(email, password);
-          localStorage.setItem(
-            "smart_logistics_access_token",
-            response.accessToken,
-          );
-          localStorage.setItem(
-            "smart_logistics_refresh_token",
-            response.refreshToken,
-          );
-          await client.invalidateQueries({ queryKey: ["current-user"] });
+          localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
+          localStorage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
+          client.setQueryData(["current-user"], response.user);
         } finally {
           setSigningIn(false);
         }
       },
       signOut: async () => {
-        await logout().catch(() => undefined);
-        localStorage.removeItem("smart_logistics_access_token");
-        localStorage.removeItem("smart_logistics_refresh_token");
+        try {
+          await logout();
+        } finally {
+          localStorage.removeItem(ACCESS_TOKEN_KEY);
+          localStorage.removeItem(REFRESH_TOKEN_KEY);
+        }
         client.setQueryData(["current-user"], null);
       },
     }),
