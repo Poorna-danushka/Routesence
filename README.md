@@ -1,6 +1,6 @@
-# Smart Logistics
+# RouteSense
 
-Smart Logistics is a professional logistics and delivery management platform being implemented incrementally for a portfolio/university project.
+RouteSense is a professional smart delivery and fleet management platform being implemented incrementally for a portfolio/university project.
 
 ## Technology stack
 

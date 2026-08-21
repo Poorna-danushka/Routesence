@@ -26,7 +26,7 @@ app.use(
 );
 app.use(express.json());
 app.get("/api/v1/health", (_req, res) =>
-  res.json({ status: "ok", service: "smart-logistics-backend" }),
+  res.json({ status: "ok", service: "routesense-backend" }),
 );
 app.get("/api/v1/health/ready", async (_req, res) => {
   const [postgresResult, redisResult] = await Promise.allSettled([
@@ -49,14 +49,14 @@ app.get("/api/v1/health/ready", async (_req, res) => {
   if (dependencies.postgres === "ok" && dependencies.redis === "ok") {
     res.json({
       status: "ok",
-      service: "smart-logistics-backend",
+      service: "routesense-backend",
       dependencies,
     });
     return;
   }
   res.status(503).json({
     status: "not_ready",
-    service: "smart-logistics-backend",
+    service: "routesense-backend",
     dependencies,
   });
 });

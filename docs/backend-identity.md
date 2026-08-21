@@ -39,6 +39,6 @@ npm run prisma:deploy --workspace=@smart-logistics/backend
 npm run prisma:seed --workspace=@smart-logistics/backend
 ```
 
-Set `DEV_ADMIN_EMAIL` and `DEV_ADMIN_PASSWORD` before seeding. The values in
-`.env.example` are development placeholders and must be replaced outside local
-development.
+Set `DEV_ADMIN_EMAIL` and `DEV_ADMIN_PASSWORD` before seeding. For the local
+development setup, use `admin@routesense.local` and `ChangeMe123!`. These are
+development-only credentials and must be replaced outside local development.
