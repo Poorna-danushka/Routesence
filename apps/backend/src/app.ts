@@ -10,6 +10,7 @@ import { logger } from "./common/logger.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { authRouter } from "./modules/auth/routes.js";
 import { identityRouter } from "./modules/identity/routes.js";
+import { deliveryRouter } from "./modules/delivery/routes.js";
 
 export const app = express();
 app.use(pinoHttp({ logger }));
@@ -61,4 +62,5 @@ app.get("/api/v1/health/ready", async (_req, res) => {
 });
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1", identityRouter);
+app.use("/api/v1", deliveryRouter);
 app.use(errorHandler);
