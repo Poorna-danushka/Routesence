@@ -75,6 +75,7 @@ export type DeliveryStatus =
   | "DELIVERED"
   | "FAILED"
   | "CANCELLED";
+export type VehicleStatus = "AVAILABLE" | "IN_USE" | "MAINTENANCE" | "INACTIVE";
 export type Delivery = {
   id: string;
   referenceNumber: string;
@@ -160,7 +161,7 @@ export type Route = {
     registrationNumber?: string | null;
     type: string;
     capacity: number;
-    status: RouteStopStatus;
+    status: VehicleStatus;
   } | null;
   stops?: RouteStop[];
   _count?: { stops: number };
@@ -178,6 +179,58 @@ export type DashboardSummary = {
   activeDrivers: number;
   availableVehicles: number;
   todayRoutes: number;
+  tracking: {
+    activeRoutes: number;
+    inProgressRoutes: number;
+    today: {
+      inProgressDeliveries: number;
+      completedDeliveries: number;
+      failedDeliveries: number;
+    };
+    lastUpdate: string | null;
+    staleRoutes: number;
+  };
+};
+export type TrackingActor = {
+  id: string;
+  firstName: string;
+  lastName: string;
+};
+export type TrackingEvent = {
+  id: string;
+  routeId?: string | null;
+  routeStopId?: string | null;
+  deliveryId?: string | null;
+  type: string;
+  note?: string | null;
+  occurredAt: string;
+  createdAt: string;
+  actor?: TrackingActor | null;
+  driver?: {
+    id: string;
+    licenseNumber: string;
+    user?: TrackingActor | null;
+  } | null;
+  routeStop?: { id: string; stopOrder: number; deliveryId: string } | null;
+};
+export type LocationPing = {
+  id: string;
+  routeId?: string | null;
+  routeStopId?: string | null;
+  deliveryId?: string | null;
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number | null;
+  source: string;
+  recordedAt: string;
+  createdAt: string;
+  actor?: TrackingActor | null;
+  driver?: {
+    id: string;
+    licenseNumber: string;
+    user?: TrackingActor | null;
+  } | null;
+  routeStop?: { id: string; stopOrder: number; deliveryId: string } | null;
 };
 function unwrap<T>(value: T | { data: T }): T {
   return typeof value === "object" && value !== null && "data" in value
@@ -272,6 +325,59 @@ export const changeRouteStopStatus = (
     .then((r) => unwrap(r.data));
 export const dashboardSummary = () =>
   api.get<DashboardSummary>("/dashboard/summary").then((r) => unwrap(r.data));
+export const routeTrackingEvents = (id: string, limit = 50) =>
+  api
+    .get<TrackingEvent[]>(`/routes/${id}/tracking/events`, {
+      params: { limit },
+    })
+    .then((r) => unwrap(r.data));
+export const routeTrackingLocations = (id: string, limit = 50) =>
+  api
+    .get<LocationPing[]>(`/routes/${id}/tracking/locations`, {
+      params: { limit },
+    })
+    .then((r) => unwrap(r.data));
+export const routeLatestLocation = (id: string) =>
+  api
+    .get<LocationPing | null>(`/routes/${id}/tracking/location`)
+    .then((r) => unwrap(r.data));
+export const createRouteTrackingEvent = (
+  id: string,
+  data: {
+    type: string;
+    routeStopId?: string;
+    deliveryId?: string;
+    note?: string;
+  },
+) =>
+  api
+    .post<TrackingEvent>(`/routes/${id}/tracking/events`, data)
+    .then((r) => unwrap(r.data));
+export const createRouteLocation = (
+  id: string,
+  data: {
+    latitude: number;
+    longitude: number;
+    accuracyMeters?: number;
+    source?: string;
+    routeStopId?: string;
+  },
+) =>
+  api
+    .post<LocationPing>(`/routes/${id}/tracking/location`, data)
+    .then((r) => unwrap(r.data));
+export const deliveryTrackingEvents = (id: string, limit = 50) =>
+  api
+    .get<TrackingEvent[]>(`/deliveries/${id}/tracking/events`, {
+      params: { limit },
+    })
+    .then((r) => unwrap(r.data));
+export const deliveryTrackingLocations = (id: string, limit = 50) =>
+  api
+    .get<LocationPing[]>(`/deliveries/${id}/tracking/locations`, {
+      params: { limit },
+    })
+    .then((r) => unwrap(r.data));
 export async function healthCheck(): Promise<{
   status: string;
   service: string;

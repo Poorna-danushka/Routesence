@@ -13,6 +13,7 @@ import { ProtectedRoute, RoleGuard } from "./routes/ProtectedRoute";
 import { RouteDetailPage, NewRoutePage, RoutesPage } from "./pages/RoutesPage";
 import { dashboardSummary } from "./services/api";
 import { useQuery } from "@tanstack/react-query";
+import { TrackingPage, TrackingRoutePage } from "./pages/TrackingPage";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard" },
@@ -24,6 +25,11 @@ const navigation = [
   {
     label: "Routes",
     href: "/routes",
+    roles: ["ADMIN", "DISPATCHER", "DRIVER"],
+  },
+  {
+    label: "Tracking",
+    href: "/tracking",
     roles: ["ADMIN", "DISPATCHER", "DRIVER"],
   },
 ];
@@ -119,6 +125,26 @@ function DashboardPage() {
             ["Deliveries", deliveryCount],
             ["Today's routes", summary.data.todayRoutes],
             ["Available vehicles", summary.data.availableVehicles],
+            ["Active routes", summary.data.tracking.activeRoutes],
+            ["Stale routes", summary.data.tracking.staleRoutes],
+            [
+              "In-progress deliveries today",
+              summary.data.tracking.today.inProgressDeliveries,
+            ],
+            [
+              "Completed deliveries today",
+              summary.data.tracking.today.completedDeliveries,
+            ],
+            [
+              "Failed deliveries today",
+              summary.data.tracking.today.failedDeliveries,
+            ],
+            [
+              "Last tracking update",
+              summary.data.tracking.lastUpdate
+                ? new Date(summary.data.tracking.lastUpdate).toLocaleString()
+                : "None",
+            ],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-white p-5 shadow-sm">
               <p className="text-sm text-slate-500">{label}</p>
@@ -154,6 +180,15 @@ export default function App() {
             <Route path="/routes" element={<RoutesPage />} />
             <Route path="/routes/new" element={<NewRoutePage />} />
             <Route path="/routes/:id" element={<RouteDetailPage />} />
+          </Route>
+          <Route
+            element={<RoleGuard roles={["ADMIN", "DISPATCHER", "DRIVER"]} />}
+          >
+            <Route path="/tracking" element={<TrackingPage />} />
+            <Route
+              path="/tracking/routes/:id"
+              element={<TrackingRoutePage />}
+            />
           </Route>
         </Route>
       </Route>
