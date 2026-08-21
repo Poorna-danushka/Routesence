@@ -57,7 +57,10 @@ docker/         Container-related assets
 docs/           Project documentation
 ```
 
-Phase 3 implements backend identity and access control. See
+Phase 3 implements backend identity and access control. Phase 4 adds core
+delivery management and lifecycle history; routes, tracking, maps, and
+external integrations remain intentionally out of scope. See
 [`docs/backend-identity.md`](docs/backend-identity.md) for authentication,
-RBAC, CRUD, migration, and seed details. Deliveries, tracking, maps, and
-external integrations remain intentionally out of scope.
+RBAC, CRUD, migration, and seed details, and
+[`docs/delivery-management.md`](docs/delivery-management.md) for the delivery
+API and lifecycle rules.
