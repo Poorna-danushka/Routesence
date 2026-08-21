@@ -260,6 +260,12 @@ export function RouteDetailPage() {
       <Link to="/routes" className="text-sm font-semibold text-blue-600">
         ← Back to routes
       </Link>
+      <Link
+        to={`/tracking/routes/${id}`}
+        className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+      >
+        Open live tracking
+      </Link>
       <div className="rounded-2xl bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
