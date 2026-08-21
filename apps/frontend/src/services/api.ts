@@ -65,6 +65,54 @@ export type LoginResponse = {
   refreshToken: string;
   user: User;
 };
+export type DeliveryStatus =
+  | "PENDING"
+  | "ASSIGNED"
+  | "PICKED_UP"
+  | "IN_TRANSIT"
+  | "DELIVERED"
+  | "FAILED"
+  | "CANCELLED";
+export type Delivery = {
+  id: string;
+  referenceNumber: string;
+  customerId: string;
+  driverId?: string | null;
+  vehicleId?: string | null;
+  pickupAddress: string;
+  deliveryAddress: string;
+  recipientName: string;
+  recipientPhone?: string | null;
+  packageDescription?: string | null;
+  packageWeight?: number | null;
+  scheduledAt?: string | null;
+  notes?: string | null;
+  status: DeliveryStatus;
+  createdAt: string;
+  updatedAt: string;
+  customer?: { id: string; companyName?: string | null };
+  driver?: {
+    id: string;
+    licenseNumber: string;
+    user?: { firstName: string; lastName: string };
+  } | null;
+  vehicle?: {
+    id: string;
+    registrationNumber?: string | null;
+    type: string;
+  } | null;
+};
+export type DeliveryStatusHistory = {
+  id: string;
+  fromStatus?: DeliveryStatus | null;
+  toStatus: DeliveryStatus;
+  note?: string | null;
+  createdAt: string;
+  changedBy?: {
+    firstName: string;
+    lastName: string;
+  } | null;
+};
 function unwrap<T>(value: T | { data: T }): T {
   return typeof value === "object" && value !== null && "data" in value
     ? (value.data as T)
@@ -90,6 +138,24 @@ export const deactivateUser = (id: string) =>
   api.post<User>(`/users/${id}/deactivate`).then((r) => unwrap(r.data));
 export const drivers = () => api.get("/drivers").then((r) => unwrap(r.data));
 export const vehicles = () => api.get("/vehicles").then((r) => unwrap(r.data));
+export const deliveries = (params?: Record<string, string | number>) =>
+  api.get<Delivery[]>("/deliveries", { params }).then((r) => unwrap(r.data));
+export const createDelivery = (data: Record<string, unknown>) =>
+  api.post<Delivery>("/deliveries", data).then((r) => unwrap(r.data));
+export const updateDelivery = (id: string, data: Record<string, unknown>) =>
+  api.patch<Delivery>(`/deliveries/${id}`, data).then((r) => unwrap(r.data));
+export const changeDeliveryStatus = (
+  id: string,
+  status: DeliveryStatus,
+  note?: string,
+) =>
+  api
+    .post<Delivery>(`/deliveries/${id}/status`, { status, note })
+    .then((r) => unwrap(r.data));
+export const deliveryHistory = (id: string) =>
+  api
+    .get<DeliveryStatusHistory[]>(`/deliveries/${id}/history`)
+    .then((r) => unwrap(r.data));
 export async function healthCheck(): Promise<{
   status: string;
   service: string;

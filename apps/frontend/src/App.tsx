@@ -2,7 +2,12 @@ import { Link, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthProvider";
 import { ProtectedRoute, RoleGuard } from "./routes/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
-import { DriversPage, UsersPage, VehiclesPage } from "./pages/ManagementPages";
+import {
+  DeliveriesPage,
+  DriversPage,
+  UsersPage,
+  VehiclesPage,
+} from "./pages/ManagementPages";
 function Layout() {
   const { user, signOut } = useAuth();
   return (
@@ -15,6 +20,7 @@ function Layout() {
           <Link to="/users">Users</Link>
           <Link to="/drivers">Drivers</Link>
           <Link to="/vehicles">Vehicles</Link>
+          <Link to="/deliveries">Deliveries</Link>
           <span>
             {user?.firstName} ({user?.role.name})
           </span>
@@ -41,8 +47,7 @@ function Home() {
       </p>
       <h1 className="mt-3 text-4xl font-bold">Welcome, {user?.firstName}</h1>
       <p className="mt-3 text-slate-500">
-        Identity and access foundation is ready. Logistics operations will be
-        added in later phases.
+        Manage delivery orders and their lifecycle from one workspace.
       </p>
     </section>
   );
@@ -60,6 +65,7 @@ export default function App() {
           <Route element={<RoleGuard roles={["ADMIN", "DISPATCHER"]} />}>
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/vehicles" element={<VehiclesPage />} />
+            <Route path="/deliveries" element={<DeliveriesPage />} />
           </Route>
         </Route>
       </Route>
