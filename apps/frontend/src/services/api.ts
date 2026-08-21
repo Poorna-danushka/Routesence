@@ -81,6 +81,7 @@ export type Delivery = {
   customerId: string;
   driverId?: string | null;
   vehicleId?: string | null;
+  routeId?: string | null;
   pickupAddress: string;
   deliveryAddress: string;
   recipientName: string;
@@ -114,6 +115,69 @@ export type DeliveryStatusHistory = {
     firstName: string;
     lastName: string;
   } | null;
+};
+export type RouteStatus =
+  "DRAFT" | "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type RouteStopStatus =
+  "PENDING" | "ARRIVED" | "DELIVERED" | "FAILED" | "SKIPPED";
+export type RouteStop = {
+  id: string;
+  deliveryId: string;
+  stopOrder: number;
+  status: RouteStopStatus;
+  delivery: {
+    id: string;
+    referenceNumber: string;
+    deliveryAddress: string;
+    recipientName: string;
+    status: DeliveryStatus;
+    scheduledAt?: string | null;
+  };
+};
+export type Route = {
+  id: string;
+  routeNumber: string;
+  name: string;
+  status: RouteStatus;
+  origin: string;
+  destination: string;
+  routeDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  driverId?: string | null;
+  vehicleId?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  driver?: {
+    id: string;
+    licenseNumber: string;
+    availabilityStatus: string;
+    user?: { firstName: string; lastName: string; isActive: boolean } | null;
+  } | null;
+  vehicle?: {
+    id: string;
+    registrationNumber?: string | null;
+    type: string;
+    capacity: number;
+    status: RouteStopStatus;
+  } | null;
+  stops?: RouteStop[];
+  _count?: { stops: number };
+  statusHistory?: Array<{
+    id: string;
+    fromStatus?: RouteStatus | null;
+    toStatus: RouteStatus;
+    note?: string | null;
+    createdAt: string;
+  }>;
+};
+export type DashboardSummary = {
+  routes: Partial<Record<RouteStatus, number>>;
+  deliveries: Partial<Record<DeliveryStatus, number>>;
+  activeDrivers: number;
+  availableVehicles: number;
+  todayRoutes: number;
 };
 function unwrap<T>(value: T | { data: T }): T {
   return typeof value === "object" && value !== null && "data" in value
@@ -160,6 +224,54 @@ export const deliveryHistory = (id: string) =>
   api
     .get<DeliveryStatusHistory[]>(`/deliveries/${id}/history`)
     .then((r) => unwrap(r.data));
+export const routeList = (params?: Record<string, string | number>) =>
+  api.get<Route[]>("/routes", { params }).then((r) => unwrap(r.data));
+export const routeDetail = (id: string) =>
+  api.get<Route>(`/routes/${id}`).then((r) => unwrap(r.data));
+export const createRoute = (data: Record<string, unknown>) =>
+  api.post<Route>("/routes", data).then((r) => unwrap(r.data));
+export const updateRoute = (id: string, data: Record<string, unknown>) =>
+  api.patch<Route>(`/routes/${id}`, data).then((r) => unwrap(r.data));
+export const deleteRoute = (id: string) =>
+  api.delete<Route>(`/routes/${id}`).then((r) => unwrap(r.data));
+export const assignRoute = (
+  id: string,
+  data: {
+    driverId: string | null;
+    vehicleId: string | null;
+    expectedVersion?: number;
+  },
+) => api.post<Route>(`/routes/${id}/assign`, data).then((r) => unwrap(r.data));
+export const changeRouteStatus = (
+  id: string,
+  status: RouteStatus,
+  expectedVersion?: number,
+) =>
+  api
+    .post<Route>(`/routes/${id}/status`, { status, expectedVersion })
+    .then((r) => unwrap(r.data));
+export const reorderRouteStops = (
+  id: string,
+  stops: Array<{ deliveryId: string; stopOrder: number }>,
+  expectedVersion?: number,
+) =>
+  api
+    .post<Route>(`/routes/${id}/stops/reorder`, { stops, expectedVersion })
+    .then((r) => unwrap(r.data));
+export const changeRouteStopStatus = (
+  routeId: string,
+  stopId: string,
+  status: RouteStopStatus,
+  expectedVersion?: number,
+) =>
+  api
+    .post<Route>(`/routes/${routeId}/stops/${stopId}/status`, {
+      status,
+      expectedVersion,
+    })
+    .then((r) => unwrap(r.data));
+export const dashboardSummary = () =>
+  api.get<DashboardSummary>("/dashboard/summary").then((r) => unwrap(r.data));
 export async function healthCheck(): Promise<{
   status: string;
   service: string;

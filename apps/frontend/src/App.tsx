@@ -10,6 +10,9 @@ import {
   VehiclesPage,
 } from "./pages/ManagementPages";
 import { ProtectedRoute, RoleGuard } from "./routes/ProtectedRoute";
+import { RouteDetailPage, NewRoutePage, RoutesPage } from "./pages/RoutesPage";
+import { dashboardSummary } from "./services/api";
+import { useQuery } from "@tanstack/react-query";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard" },
@@ -18,6 +21,11 @@ const navigation = [
   { label: "Drivers", href: "/drivers", roles: ["ADMIN", "DISPATCHER"] },
   { label: "Vehicles", href: "/vehicles", roles: ["ADMIN", "DISPATCHER"] },
   { label: "Deliveries", href: "/deliveries", roles: ["ADMIN", "DISPATCHER"] },
+  {
+    label: "Routes",
+    href: "/routes",
+    roles: ["ADMIN", "DISPATCHER", "DRIVER"],
+  },
 ];
 
 function Layout() {
@@ -71,15 +79,54 @@ function Layout() {
 
 function DashboardPage() {
   const { user } = useAuth();
+  const summary = useQuery({
+    queryKey: ["dashboard-summary"],
+    queryFn: dashboardSummary,
+  });
+  const routeCount = Object.values(summary.data?.routes ?? {}).reduce(
+    (total, count) => total + (count ?? 0),
+    0,
+  );
+  const deliveryCount = Object.values(summary.data?.deliveries ?? {}).reduce(
+    (total, count) => total + (count ?? 0),
+    0,
+  );
   return (
-    <section className="rounded-2xl bg-white p-8 shadow-sm">
-      <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
-        Operations dashboard
-      </p>
-      <h1 className="mt-3 text-4xl font-bold">Welcome, {user?.firstName}</h1>
-      <p className="mt-3 max-w-2xl text-slate-500">
-        Manage delivery orders and your logistics operation from RouteSense.
-      </p>
+    <section className="space-y-6">
+      <div className="rounded-2xl bg-white p-8 shadow-sm">
+        <p className="text-sm font-semibold uppercase tracking-widest text-blue-600">
+          Operations dashboard
+        </p>
+        <h1 className="mt-3 text-4xl font-bold">Welcome, {user?.firstName}</h1>
+        <p className="mt-3 max-w-2xl text-slate-500">
+          Manage delivery orders and your logistics operation from RouteSense.
+        </p>
+      </div>
+      {summary.isLoading && (
+        <div className="rounded-xl bg-white p-5 text-slate-500 shadow-sm">
+          Loading live metrics…
+        </div>
+      )}
+      {summary.isError && (
+        <div className="rounded-xl bg-red-50 p-5 text-red-700">
+          Live metrics are unavailable right now.
+        </div>
+      )}
+      {summary.data && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ["Routes", routeCount],
+            ["Deliveries", deliveryCount],
+            ["Today's routes", summary.data.todayRoutes],
+            ["Available vehicles", summary.data.availableVehicles],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-2xl bg-white p-5 shadow-sm">
+              <p className="text-sm text-slate-500">{label}</p>
+              <p className="mt-2 text-3xl font-bold">{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -100,6 +147,13 @@ export default function App() {
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/vehicles" element={<VehiclesPage />} />
             <Route path="/deliveries" element={<DeliveriesPage />} />
+          </Route>
+          <Route
+            element={<RoleGuard roles={["ADMIN", "DISPATCHER", "DRIVER"]} />}
+          >
+            <Route path="/routes" element={<RoutesPage />} />
+            <Route path="/routes/new" element={<NewRoutePage />} />
+            <Route path="/routes/:id" element={<RouteDetailPage />} />
           </Route>
         </Route>
       </Route>
