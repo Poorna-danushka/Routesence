@@ -69,6 +69,8 @@ model User {
   auditLogs    AuditLog[]
   deliveryStatusChanges DeliveryStatusHistory[]
   routeStatusChanges RouteStatusHistory[]
+  trackingEvents TrackingEvent[] @relation("TrackingEventActor")
+  locationPings LocationPing[] @relation("LocationPingActor")
 
   @@index([isActive])
   @@index([roleId])
@@ -152,6 +154,8 @@ model Driver {
   vehicles         Vehicle[]
   deliveries       Delivery[]
   routes           Route[]
+  trackingEvents   TrackingEvent[]
+  locationPings    LocationPing[]
 
   @@index([availabilityStatus])
 }
@@ -214,6 +218,8 @@ model Delivery {
   statusHistory     DeliveryStatusHistory[]
   route             Route?           @relation(fields: [routeId], references: [id], onDelete: SetNull)
   routeStop         RouteStop?
+  trackingEvents TrackingEvent[]
+  locationPings  LocationPing[]
 
   @@index([status])
   @@index([customerId])
@@ -243,6 +249,8 @@ model Route {
   deliveries      Delivery[]
   stops           RouteStop[]
   statusHistory   RouteStatusHistory[]
+  trackingEvents  TrackingEvent[]
+  locationPings   LocationPing[]
 
   @@index([status])
   @@index([routeDate])
@@ -264,6 +272,8 @@ model RouteStop {
   updatedAt   DateTime       @updatedAt
   route       Route          @relation(fields: [routeId], references: [id], onDelete: Cascade)
   delivery    Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  trackingEvents TrackingEvent[]
+  locationPings LocationPing[]
 
   @@unique([routeId, stopOrder])
   @@index([routeId, stopOrder])
@@ -282,6 +292,59 @@ model RouteStatusHistory {
 
   @@index([routeId, createdAt])
   @@index([changedById])
+}
+
+model TrackingEvent {
+  id           String    @id @default(cuid())
+  routeId      String?
+  routeStopId  String?
+  deliveryId   String?
+  actorId      String?
+  driverId     String?
+  type         String
+  note         String?
+  metadata     Json?
+  occurredAt   DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+  route        Route?    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  routeStop    RouteStop? @relation(fields: [routeStopId], references: [id], onDelete: Cascade)
+  delivery     Delivery? @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  actor        User?     @relation("TrackingEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  driver       Driver?   @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@index([routeId, occurredAt])
+  @@index([deliveryId, occurredAt])
+  @@index([routeStopId, occurredAt])
+  @@index([actorId])
+  @@index([driverId, occurredAt])
+  @@index([occurredAt])
+}
+
+model LocationPing {
+  id            String    @id @default(cuid())
+  routeId       String?
+  routeStopId   String?
+  deliveryId    String?
+  actorId       String?
+  driverId      String?
+  latitude      Float
+  longitude     Float
+  accuracyMeters Float?
+  source        String
+  recordedAt    DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  route         Route?    @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  routeStop     RouteStop? @relation(fields: [routeStopId], references: [id], onDelete: Cascade)
+  delivery      Delivery? @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  actor         User?     @relation("LocationPingActor", fields: [actorId], references: [id], onDelete: SetNull)
+  driver        Driver?   @relation(fields: [driverId], references: [id], onDelete: SetNull)
+
+  @@index([routeId, recordedAt])
+  @@index([deliveryId, recordedAt])
+  @@index([routeStopId, recordedAt])
+  @@index([actorId])
+  @@index([driverId, recordedAt])
+  @@index([recordedAt])
 }
 
 model DeliveryStatusHistory {
