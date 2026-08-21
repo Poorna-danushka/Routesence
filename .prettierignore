@@ -1,0 +1,4 @@
+apps/backend/prisma/schema.prisma
+apps/backend/prisma/migrations
+.env
+.env.example

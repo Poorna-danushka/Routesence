@@ -1,0 +1,63 @@
+# Smart Logistics
+
+Smart Logistics is a professional logistics and delivery management platform being implemented incrementally for a portfolio/university project.
+
+## Technology stack
+
+React, TypeScript, Vite, Tailwind CSS, Express, Prisma, PostgreSQL, Redis, Socket.IO, Zod, Docker Compose, ESLint, and Prettier.
+
+## Architecture
+
+The frontend communicates with a modular Node.js REST API and Socket.IO gateway. PostgreSQL is the source of truth; Redis supports transient infrastructure and high-frequency state. External integrations will be added in later phases.
+
+## Prerequisites
+
+Node.js 20+, npm 10+, and Docker Desktop.
+
+## Environment setup
+
+Copy `.env.example` to `.env`. Adjust values only for your local environment. `VITE_API_URL` is used by the frontend; backend variables are validated at startup.
+
+## Docker setup
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL and Redis with persistent volumes and health checks.
+
+## Development commands
+
+```bash
+npm install
+npm run dev:backend
+npm run dev:frontend
+```
+
+Quality checks:
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+```
+
+## Health endpoints
+
+- `GET http://localhost:3000/api/v1/health`
+- `GET http://localhost:3000/api/v1/health/ready`
+
+## Project structure
+
+```text
+apps/frontend   React application
+apps/backend    Express, Prisma, and Socket.IO service
+packages/       Shared types and validation
+docker/         Container-related assets
+docs/           Project documentation
+```
+
+Phase 3 implements backend identity and access control. See
+[`docs/backend-identity.md`](docs/backend-identity.md) for authentication,
+RBAC, CRUD, migration, and seed details. Deliveries, tracking, maps, and
+external integrations remain intentionally out of scope.

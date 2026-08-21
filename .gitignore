@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+coverage/
+.prisma/
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

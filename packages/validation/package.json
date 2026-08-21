@@ -1,0 +1,21 @@
+{
+  "name": "@smart-logistics/validation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --config ../../apps/backend/eslint.config.js",
+    "format": "prettier --check ."
+  },
+  "dependencies": {
+    "zod": "^4.0.17"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.2",
+    "eslint": "^9.33.0"
+  }
+}
